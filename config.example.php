@@ -21,7 +21,7 @@ return [
         'best' => 'claude-sonnet-5-5',
         'fast' => 'claude-haiku-5-5',
     ],
-    'max_tokens' => 1500,
+    'max_tokens' => 4096,
 
     // false = every API call returns 503 "demo paused" and the page shows a friendly message.
     'enabled' => true,
