@@ -20,6 +20,18 @@ const APP = process.env.APP_URL || 'http://127.0.0.1:8791/';
 const STATE = process.env.MOCK_STATE_DIR || '';
 const PROVIDER = process.env.PROVIDER || 'claude';
 const BEST_MODEL = process.env.EXPECT_BEST_MODEL || 'claude-sonnet-5-5';
+const CONTACT = 'https://wa.me/905376464371';
+// Free-plan notice (Gemini only): text and WhatsApp link, checked under the upload area and in busy/limit errors.
+async function freeNotice(loc, lang) {
+  const a = loc.locator('a');
+  if ((await a.count()) !== 1) return false;
+  const text = (await loc.textContent()) || '';
+  const want = lang === 'ar'
+    ? ['هذا العرض التجريبي يعمل على نسخة مجانية من الذكاء الاصطناعي', 'تواصل مع أوسان']
+    : ['This demo runs on a free AI plan, so the number of tries per day is limited.', 'contact Awsan'];
+  return text.includes(want[0]) && (await a.textContent()) === want[1] && (await a.getAttribute('href')) === CONTACT
+    && (await a.getAttribute('target')) === '_blank' && (await a.getAttribute('rel')) === 'noopener noreferrer';
+}
 const shotsArg = process.argv.indexOf('--shots');
 const SHOTS = shotsArg > 0 ? process.argv[shotsArg + 1] : '';
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'listing-browser-'));
@@ -141,8 +153,9 @@ async function screenshots(browser, photo) {
     if (PROVIDER === 'gemini') {
       check(await page.isVisible('#pnote') && (await page.textContent('#pnote')) === 'يستخدم هذا العرض واجهة Gemini من Google، لذا يُرجى عدم رفع صور خاصة.',
         'Gemini privacy note is shown under the upload area (Arabic)');
+      check(await page.isVisible('#fnote') && await freeNotice(page.locator('#fnote'), 'ar'), 'free-plan notice with the "contact Awsan" WhatsApp link is shown next to it (Arabic)');
     } else {
-      check(!(await page.isVisible('#pnote')), 'no Gemini privacy note when the provider is Claude');
+      check(!(await page.isVisible('#pnote')) && !(await page.isVisible('#fnote')), 'no Gemini privacy note or free-plan notice when the provider is Claude');
     }
 
     const { plate, id } = await uploadAndGenerate(page, photo, 'عطر رجالي Blue Spirit 100 مل');
@@ -184,6 +197,7 @@ async function screenshots(browser, photo) {
     check((await page.textContent('#dlCsv')) === 'Download CSV', 'buttons are translated');
     if (PROVIDER === 'gemini') {
       check((await page.textContent('#pnote')) === 'This demo uses Google’s Gemini API, so please don’t upload private photos.', 'privacy note switches to English');
+      check(await freeNotice(page.locator('#fnote'), 'en'), 'free-plan notice switches to English');
     }
     check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 
@@ -199,6 +213,11 @@ async function screenshots(browser, photo) {
     check((await r1.plate.locator('[data-tab="ar"]:not([data-st])').count()) === 1, 'other languages still arrive');
     await r1.plate.locator('[data-tab="tr"]').click();
     check((await r1.plate.locator('.terr .err').textContent()) === 'The service is busy right now. Try again in a moment.', 'busy message shown on the failed tab');
+    if (PROVIDER === 'gemini') {
+      check(await freeNotice(r1.plate.locator('.terr .efree'), 'en'), 'the failed tab also shows the free-plan notice with the link');
+    } else {
+      check((await r1.plate.locator('.efree').count()) === 0, 'no free-plan notice in errors when the provider is Claude');
+    }
     await r1.plate.locator('textarea.notes').fill('perfume');
     await r1.plate.locator('[data-retry="tr"]').click();
     await waitIdle(page2, r1.id);
@@ -215,19 +234,23 @@ async function screenshots(browser, photo) {
     check((await r2.plate.locator('.idle').count()) === 1 && (await r2.plate.locator('[data-tab]').count()) === 0, 'Stop cancels the requests and the product goes back to idle');
 
     // Friendly messages for the other errors (responses replaced in the browser).
-    const scenario = async (label, handler, expected) => {
+    // free: true for the errors that also show the free-plan notice (Gemini only).
+    const scenario = async (label, handler, expected, free = false) => {
       await page2.route('**/api/generate.php', handler);
       const r = await uploadAndGenerate(page2, photo, 'perfume');
       await waitIdle(page2, r.id);
       const msg = (await r.plate.locator('.out > .err').textContent()) || '';
       check(expected.test(msg), `${label}: "${msg}"`);
+      const notice = r.plate.locator('.out > .efree');
+      if (free && PROVIDER === 'gemini') check(await freeNotice(notice, 'en'), `${label}: free-plan notice with the link is shown under it`);
+      else check((await notice.count()) === 0, `${label}: no free-plan notice`);
       await page2.unroute('**/api/generate.php');
       await r.plate.locator('[data-del]').click();
     };
     const json = (status, body) => (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-    await scenario('too many requests', json(429, { error: 'rate_limited', retry_after: 1800 }), /^The request limit has been reached for now\. Try again after \d{1,2}:\d\d/);
-    await scenario('too many requests, short wait', json(429, { error: 'rate_limited', retry_after: 40 }), /Wait a minute and try again/);
-    await scenario('service busy', json(503, { error: 'busy' }), /service is busy/);
+    await scenario('too many requests', json(429, { error: 'rate_limited', retry_after: 1800 }), /^The request limit has been reached for now\. Try again after \d{1,2}:\d\d/, true);
+    await scenario('too many requests, short wait', json(429, { error: 'rate_limited', retry_after: 40 }), /Wait a minute and try again/, true);
+    await scenario('service busy', json(503, { error: 'busy' }), /service is busy/, true);
     await scenario('photo rejected', json(400, { error: 'photo_rejected' }), /Couldn’t read the photo/);
     await scenario('network error', (route) => route.abort('internetdisconnected'), /Couldn’t reach the server/);
     await scenario('demo paused', json(503, { error: 'paused' }), /demo is paused/);
