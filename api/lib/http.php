@@ -1,6 +1,6 @@
 <?php
 /**
- * JSON responses, error handling, Origin check and visitor key.
+ * JSON responses, error handling, Origin check, visitor key and the cURL POST used by the AI clients.
  */
 declare(strict_types=1);
 
@@ -85,4 +85,41 @@ function client_key(string $salt): string
         $bin = strncmp($bin, $mapped, 12) === 0 ? substr($bin, 12) : substr($bin, 0, 8);
     }
     return substr(hash_hmac('sha256', is_string($bin) ? $bin : $ip, $salt), 0, 32);
+}
+
+/**
+ * POSTs a JSON body with cURL. Returns ['status', 'body' (decoded JSON or null), 'retry_after', 'request_id', 'net'];
+ * 'net' is 'timeout' or 'network' when no HTTP reply arrived.
+ */
+function http_post(string $url, string $body, array $headers, int $timeout): array
+{
+    $retryAfter = 0;
+    $requestId = '';
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $body,
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT => $timeout,
+        CURLOPT_HEADERFUNCTION => static function ($ch, string $line) use (&$retryAfter, &$requestId): int {
+            if (stripos($line, 'retry-after:') === 0) {
+                $retryAfter = max(0, (int)trim(substr($line, 12)));
+            } elseif (stripos($line, 'request-id:') === 0) {
+                $requestId = trim(substr($line, 11));
+            }
+            return strlen($line);
+        },
+    ]);
+    $raw = curl_exec($ch);
+    $errno = curl_errno($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    unset($ch);
+    if (!is_string($raw) || $errno !== 0) {
+        return ['status' => 0, 'body' => null, 'retry_after' => 0, 'request_id' => '', 'net' => $errno === CURLE_OPERATION_TIMEDOUT ? 'timeout' : 'network'];
+    }
+    $data = json_decode($raw, true);
+    return ['status' => $status, 'body' => is_array($data) ? $data : null, 'retry_after' => $retryAfter, 'request_id' => $requestId, 'net' => ''];
 }
