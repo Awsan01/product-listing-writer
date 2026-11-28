@@ -1,7 +1,7 @@
 <?php
 /**
- * GET: {ok: true} when the config is found, has a key and the demo is enabled. Never calls Claude.
- * The page uses it for the status dot.
+ * GET: {ok: true, provider} when the config is found, the selected provider ("gemini" or "claude") has a key
+ * and the demo is enabled. Never calls the AI. The page uses it for the status dot and the privacy note.
  */
 declare(strict_types=1);
 
@@ -20,7 +20,8 @@ if ($method !== 'GET' && $method !== 'HEAD') {
 }
 
 $app = load_app();
+$provider = $app !== null ? ['provider' => $app['cfg']['provider']] : [];
 if (!app_ready($app) || storage_dir($app) === null) {
-    send_json(503, ['ok' => false, 'error' => 'paused']);
+    send_json(503, ['ok' => false, 'error' => 'paused'] + $provider);
 }
-send_json(200, ['ok' => true]);
+send_json(200, ['ok' => true] + $provider);

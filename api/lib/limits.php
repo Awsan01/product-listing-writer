@@ -10,7 +10,7 @@ if (!defined('LISTING_APP')) {
     exit;
 }
 
-/** Lines for rejected requests stop once the month's log reaches this size; Claude calls are always logged. */
+/** Lines for rejected requests stop once the month's log reaches this size; AI calls are always logged. */
 const USAGE_LOG_SOFT_CAP = 5 * 1024 * 1024;
 
 /**
@@ -122,11 +122,12 @@ function storage_cleanup(string $dir, int $now): void
 }
 
 /**
- * Appends one line to usage-YYYY-MM.csv: time, model, language, input and output tokens, status.
- * No photos, no notes and no IPs are ever written. $optional lines (requests rejected before Claude
+ * Appends one line to usage-YYYY-MM.csv: time, model, language, input and output tokens, status, provider.
+ * The provider column is last, so a month file started before it existed keeps lining up.
+ * No photos, no notes and no IPs are ever written. $optional lines (requests rejected before the AI
  * was called) are skipped once the file passes USAGE_LOG_SOFT_CAP, so junk requests can't fill the disk.
  */
-function usage_log(string $dir, string $model, string $lang, int $in, int $out, string $status, bool $optional = false): void
+function usage_log(string $dir, string $provider, string $model, string $lang, int $in, int $out, string $status, bool $optional = false): void
 {
     $file = $dir . '/usage-' . gmdate('Y-m') . '.csv';
     if ($optional && (int)@filesize($file) > USAGE_LOG_SOFT_CAP) {
@@ -139,10 +140,10 @@ function usage_log(string $dir, string $model, string $lang, int $in, int $out, 
     if (flock($h, LOCK_EX)) {
         $stat = fstat($h);
         if ($stat !== false && $stat['size'] === 0) {
-            fwrite($h, "time,model,language,input_tokens,output_tokens,status\n");
+            fwrite($h, "time,model,language,input_tokens,output_tokens,status,provider\n");
         }
         $safe = static fn(string $v): string => (string)preg_replace('/[^A-Za-z0-9._:-]/', '', $v);
-        fwrite($h, implode(',', [gmdate('Y-m-d\TH:i:s\Z'), $safe($model), $safe($lang), max(0, $in), max(0, $out), $safe($status)]) . "\n");
+        fwrite($h, implode(',', [gmdate('Y-m-d\TH:i:s\Z'), $safe($model), $safe($lang), max(0, $in), max(0, $out), $safe($status), $safe($provider)]) . "\n");
         fflush($h);
         flock($h, LOCK_UN);
     }
