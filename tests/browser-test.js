@@ -6,6 +6,8 @@
  *
  *   APP_URL=http://127.0.0.1:8791/ MOCK_STATE_DIR=/path/to/mock-state node tests/browser-test.js [--shots docs/screenshots]
  *
+ * PROVIDER (claude or gemini, default claude) and EXPECT_BEST_MODEL say what the server is configured with.
+ *
  * --shots also saves the README screenshots (desktop and phone).
  */
 'use strict';
@@ -16,6 +18,8 @@ const path = require('path');
 
 const APP = process.env.APP_URL || 'http://127.0.0.1:8791/';
 const STATE = process.env.MOCK_STATE_DIR || '';
+const PROVIDER = process.env.PROVIDER || 'claude';
+const BEST_MODEL = process.env.EXPECT_BEST_MODEL || 'claude-sonnet-5-5';
 const shotsArg = process.argv.indexOf('--shots');
 const SHOTS = shotsArg > 0 ? process.argv[shotsArg + 1] : '';
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'listing-browser-'));
@@ -134,6 +138,12 @@ async function screenshots(browser, photo) {
     check((await page.locator('#ex [data-tab]').count()) === 3, 'example product shows its three language tabs');
     check(await page.isVisible('#dlCsv'), 'Download CSV button is always visible');
     check((await page.textContent('.sig')).trim() === 'Built by Awsan Khaled', 'footer line is shown');
+    if (PROVIDER === 'gemini') {
+      check(await page.isVisible('#pnote') && (await page.textContent('#pnote')) === 'يستخدم هذا العرض واجهة Gemini من Google، لذا يُرجى عدم رفع صور خاصة.',
+        'Gemini privacy note is shown under the upload area (Arabic)');
+    } else {
+      check(!(await page.isVisible('#pnote')), 'no Gemini privacy note when the provider is Claude');
+    }
 
     const { plate, id } = await uploadAndGenerate(page, photo, 'عطر رجالي Blue Spirit 100 مل');
     await waitIdle(page, id);
@@ -143,7 +153,7 @@ async function screenshots(browser, photo) {
     if (last) {
       check(Math.max(last.image.width, last.image.height) === 1568 && last.image.mime === 'image/jpeg',
         `photo resized to 1568 px JPEG before upload (${last.image.width}x${last.image.height}, ${last.image.bytes} bytes)`);
-      check(last.model === 'claude-sonnet-5-5' && last.ui === 'ar', 'best quality uses the configured model; "seen" asked in Arabic');
+      check(last.model === BEST_MODEL && last.ui === 'ar', `best quality uses the configured model (${last.model}); "seen" asked in Arabic`);
     }
     check((await plate.locator('.seen i').count()) >= 3, '"what the assistant sees" chips are shown');
     for (const lang of ['ar', 'en', 'tr']) {
@@ -172,6 +182,9 @@ async function screenshots(browser, photo) {
     check((await page.getAttribute('html', 'lang')) === 'en' && (await page.getAttribute('html', 'dir')) === 'ltr', 'interface switches to English, left to right');
     check((await page.textContent('h1')) === 'Product listing writer' && (await page.textContent('#aiTxt')) === 'Assistant ready', 'English texts are shown');
     check((await page.textContent('#dlCsv')) === 'Download CSV', 'buttons are translated');
+    if (PROVIDER === 'gemini') {
+      check((await page.textContent('#pnote')) === 'This demo uses Google’s Gemini API, so please don’t upload private photos.', 'privacy note switches to English');
+    }
     check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 
     console.log('Errors and recovery');

@@ -17,7 +17,11 @@ echo "Page and API ($BASE)"
 c=$(status "$BASE/")
 [[ "$c" == 200 ]] && ok "the page loads (200)" || bad "the page returned $c"
 body=$(curl -s "$BASE/api/health.php")
-[[ "$body" == '{"ok":true}' ]] && ok "health check: $body" || bad "health check: $body (is private/listing-config.php in place and enabled?)"
+if [[ "$body" =~ ^\{\"ok\":true,\"provider\":\"(gemini|claude)\"\}$ ]]; then
+  ok "health check: $body"
+else
+  bad "health check: $body (is private/listing-config.php in place, enabled and holding the selected provider's key?)"
+fi
 c=$(status "$BASE/api/generate.php")
 [[ "$c" == 405 ]] && ok "GET on the generate endpoint is refused (405)" || bad "GET on the generate endpoint returned $c"
 c=$(status -X POST -H 'Origin: https://other-site.example' "$BASE/api/generate.php")
@@ -25,7 +29,7 @@ c=$(status -X POST -H 'Origin: https://other-site.example' "$BASE/api/generate.p
 
 echo "Private paths"
 for p in /.git/config /.git/HEAD /.gitignore /.htaccess /README.md /config.example.php /config.local.php \
-         /api/lib/config.php /api/lib/ /tests/smoke.sh /tests/mock-anthropic.php /tests/ /listing-storage/ /private/listing-config.php; do
+         /api/lib/config.php /api/lib/ /tests/smoke.sh /tests/mock-anthropic.php /tests/mock-gemini.php /tests/mock-listing.php /tests/ /listing-storage/ /private/listing-config.php; do
   c=$(status "$BASE$p")
   [[ "$c" == 403 || "$c" == 404 ]] && ok "$p is blocked ($c)" || bad "$p should be blocked, got $c"
 done
