@@ -151,11 +151,10 @@ async function screenshots(browser, photo) {
     check(await page.isVisible('#dlCsv'), 'Download CSV button is always visible');
     check((await page.textContent('.sig')).trim() === 'Built by Awsan Khaled', 'footer line is shown');
     if (PROVIDER === 'gemini') {
-      check(await page.isVisible('#pnote') && (await page.textContent('#pnote')) === 'يستخدم هذا العرض واجهة Gemini من Google، لذا يُرجى عدم رفع صور خاصة.',
-        'Gemini privacy note is shown under the upload area (Arabic)');
-      check(await page.isVisible('#fnote') && await freeNotice(page.locator('#fnote'), 'ar'), 'free-plan notice with the "contact Awsan" WhatsApp link is shown next to it (Arabic)');
+      check(await page.isVisible('#fnote') && await freeNotice(page.locator('#fnote'), 'ar'), 'free-plan notice with the "contact Awsan" WhatsApp link is shown under the upload area (Arabic)');
+      check(!(await page.locator('.setup').innerText()).includes('صور خاصة'), 'the old Gemini privacy line is gone');
     } else {
-      check(!(await page.isVisible('#pnote')) && !(await page.isVisible('#fnote')), 'no Gemini privacy note or free-plan notice when the provider is Claude');
+      check(!(await page.isVisible('#fnote')), 'no free-plan notice when the provider is Claude');
     }
 
     const { plate, id } = await uploadAndGenerate(page, photo, 'عطر رجالي Blue Spirit 100 مل');
@@ -196,7 +195,6 @@ async function screenshots(browser, photo) {
     check((await page.textContent('h1')) === 'Product listing writer' && (await page.textContent('#aiTxt')) === 'Assistant ready', 'English texts are shown');
     check((await page.textContent('#dlCsv')) === 'Download CSV', 'buttons are translated');
     if (PROVIDER === 'gemini') {
-      check((await page.textContent('#pnote')) === 'This demo uses Google’s Gemini API, so please don’t upload private photos.', 'privacy note switches to English');
       check(await freeNotice(page.locator('#fnote'), 'en'), 'free-plan notice switches to English');
     }
     check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

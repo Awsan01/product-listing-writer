@@ -32,7 +32,8 @@ and English, on desktop and on phones.
    `{seen, listing}`, or as `{error: code}` with a friendly Arabic or English message on the page.
 
 `api/health.php` tells the page whether the demo is ready (the status dot in the header) and which provider it uses,
-without calling the AI. When the provider is Gemini, the page shows a privacy note under the upload area.
+without calling the AI. When the provider is Gemini, the page shows a free-plan notice with a contact link under the
+upload area and under the "busy" and "limit reached" errors.
 
 ## Project structure
 
@@ -185,7 +186,7 @@ runs `php -l` on every PHP file. When Node.js with Playwright is installed it al
 `tests/browser-test.js`, which uses the page in headless Chromium: uploads a photo, writes it in three languages,
 checks the 1568 px resize, edits a field, downloads the CSV, switches the interface language, tests Stop (including
 during Generate all and after a double-click), a failed language with retry and every error message, checks the
-Gemini privacy note, and checks the phone layout. Use `--no-browser` to skip it, `--shots docs/screenshots` to refresh the README screenshots, and
+free-plan notice and its link, and checks the phone layout. Use `--no-browser` to skip it, `--shots docs/screenshots` to refresh the README screenshots, and
 `KEEP_WORK=1` to keep the test config, storage and server logs.
 
 ## Changing tones, fields and languages
@@ -233,9 +234,8 @@ compare the per-minute and per-day limits in AI Studio with the `limits` in the 
 ### Privacy
 
 On the free tier, Google may use what is sent to the Gemini API, photos included, to improve its products
-([Google's pricing page](https://ai.google.dev/gemini-api/docs/pricing) states this for each model). That is why the page shows
-"This demo uses Google's Gemini API, so please don't upload private photos." under the upload area whenever the
-provider is Gemini. Content sent on the paid tier is not used that way. The Claude path doesn't show the note.
+([Google's pricing page](https://ai.google.dev/gemini-api/docs/pricing) states this for each model). Content sent on
+the paid tier is not used that way. The page doesn't show a privacy note about this.
 
 ## Models and costs
 
