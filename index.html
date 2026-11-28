@@ -70,6 +70,7 @@ h1{font-weight:400;font-size:clamp(32px,5vw,50px);line-height:1.1;letter-spacing
 .pick{font-style:normal;margin-top:8px;height:46px;line-height:46px;padding:0 24px;border-radius:999px;background:linear-gradient(135deg,var(--g1),var(--g2));color:var(--dark);font-weight:600}
 #file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 .drop:focus-within{outline:2px solid var(--green);outline-offset:3px}
+.pnote{margin:10px 0 0;text-align:center;font-size:13px;color:var(--mut)}
 .busy{opacity:.6;pointer-events:none}
 .opts{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px 24px}
 .opt>span{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
@@ -151,6 +152,7 @@ h1{font-weight:400;font-size:clamp(32px,5vw,50px);line-height:1.1;letter-spacing
     <em class="pick" id="pickT">اختيار الصور</em>
     <input type="file" id="file" accept="image/*" multiple aria-label="اختيار الصور">
   </div>
+  <p class="pnote" id="pnote" hidden></p>
   <div class="opts" id="opts"></div>
 </div></section>
 <main class="band" style="padding-top:0"><div class="wrap">
@@ -187,7 +189,7 @@ analyzing:'يحلل الصورة ويكتب الوصف…',secs:s=>s+' ث',
 fields:{title:'العنوان',short:'وصف قصير',description:'الوصف الكامل',features:'المميزات',keywords:'كلمات مفتاحية (SEO)',meta:'وصف ميتا',caption:'منشور إنستغرام',hashtags:'هاشتاقات'},
 copy:'نسخ',copied:'تم النسخ',copyAll:'نسخ الكل',copyFail:'تعذّر النسخ. حدّد النص وانسخه يدوياً.',csvCopied:'تم نسخ الجدول بصيغة CSV. الصقه في Excel أو Google Sheets.',saved:'تم حفظ الملف.',noData:'لا توجد أوصاف بعد.',
 err:{rate_limited:'طلبات كثيرة خلال وقت قصير. انتظر دقيقة ثم أعد المحاولة.',rateAt:s=>'تم الوصول إلى حد الطلبات حالياً. أعد المحاولة بعد الساعة '+s+'.',rateTomorrow:s=>'تم الوصول إلى الحد اليومي للطلبات. أعد المحاولة غداً بعد الساعة '+s+'.',busy:'الخدمة مشغولة حالياً. أعد المحاولة بعد قليل.',paused:'العرض التجريبي متوقف مؤقتاً. حاول مرة أخرى لاحقاً.',network:'تعذّر الاتصال بالخادم. تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.',refused:'تعذّر وصف هذه الصورة. جرّب صورة أخرى.',photo_rejected:'تعذّر قراءة الصورة. استخدم JPG أو PNG أو WebP بحجم أصغر.',format:'لم يصل الرد بالشكل المتوقع. أعد المحاولة.',other:'حدث خطأ غير متوقع. أعد المحاولة.',example:'لإعادة توليد المثال، ارفع صورة حقيقية لمنتج.',big:'الصورة أكبر من الحجم المسموح.',type:'تعذّر فتح هذه الصورة على هذا الجهاز. جرّب صورة بصيغة JPG أو PNG.'},
-tooMany:'يمكن رفع 10 صور كحد أقصى.',lname:{ar:'العربية',en:'English',tr:'Türkçe'},
+pnote:'يستخدم هذا العرض واجهة Gemini من Google، لذا يُرجى عدم رفع صور خاصة.',tooMany:'يمكن رفع 10 صور كحد أقصى.',lname:{ar:'العربية',en:'English',tr:'Türkçe'},
 foot:'المنتج الأول مثال مكتوب مسبقاً لعرض النتيجة. تقدر تعدّل أي نص قبل نسخه.',langBtn:'EN',langAria:'English'},
 en:{h1:'Product listing writer',lead:'Upload product photos and get a title, description, SEO keywords and an Instagram post in Arabic, English and Turkish.',
 dropT:'Drop product photos here or choose them from your device',dropS:'Up to 10 photos · one photo per product · JPG, PNG or WebP',pick:'Choose photos',preparing:'Preparing photos…',notImage:'A file that isn’t a photo was skipped.',
@@ -202,7 +204,7 @@ analyzing:'Reading the photo and writing the listing…',secs:s=>s+' s',
 fields:{title:'Title',short:'Short description',description:'Full description',features:'Features',keywords:'SEO keywords',meta:'Meta description',caption:'Instagram caption',hashtags:'Hashtags'},
 copy:'Copy',copied:'Copied',copyAll:'Copy all',copyFail:'Couldn’t copy. Select the text and copy it yourself.',csvCopied:'CSV copied. Paste it into Excel or Google Sheets.',saved:'File saved.',noData:'No listings yet.',
 err:{rate_limited:'Too many requests in a short time. Wait a minute and try again.',rateAt:s=>'The request limit has been reached for now. Try again after '+s+'.',rateTomorrow:s=>'The daily request limit has been reached. Try again tomorrow after '+s+'.',busy:'The service is busy right now. Try again in a moment.',paused:'The demo is paused right now. Please try again later.',network:'Couldn’t reach the server. Check your connection and try again.',refused:'Couldn’t describe this photo. Try another one.',photo_rejected:'Couldn’t read the photo. Use a smaller JPG, PNG or WebP.',format:'The reply came back in an unexpected format. Try again.',other:'Something went wrong. Try again.',example:'To rewrite the example, upload a real product photo.',big:'The photo is larger than allowed.',type:'This photo couldn’t be opened on this device. Try a JPG or PNG.'},
-tooMany:'You can upload up to 10 photos.',lname:{ar:'العربية',en:'English',tr:'Türkçe'},
+pnote:'This demo uses Google’s Gemini API, so please don’t upload private photos.',tooMany:'You can upload up to 10 photos.',lname:{ar:'العربية',en:'English',tr:'Türkçe'},
 foot:'The first product is a pre-written example that shows the result. You can edit any text before copying it.',langBtn:'ع',langAria:'العربية'}
 };
 const S={lang:'ar',langs:{ar:true,en:true,tr:true},tone:'lux',len:'medium',inc:{features:true,seo:true,social:true},q:'best'};
@@ -235,12 +237,12 @@ const example=()=>({id:'ex',example:true,url:EX_URL,file:null,notes:'عطر نس
   caption:'Taif gülü ve yumuşak misk… sessiz ama etkileyici bir zarafet 🌹\nKendinize ya da sevdiklerinize hemen sipariş verin.',hashtags:['#gülparfümü','#kadınparfümü','#taifgülü','#hediye','#parfüm']}
  }});
 
-let products=[example()],seq=0,aiState='wait',batch=null;
+let products=[example()],seq=0,aiState='wait',provider='',batch=null;
 const MAX_BYTES=5*1024*1024,MAX_SIDE=1568,MAX_PARALLEL=3;
 (async()=>{
-  try{const r=await fetch('api/health.php',{cache:'no-store'});const j=await r.json().catch(()=>null);aiState=j&&j.ok===true?'on':'off'}
+  try{const r=await fetch('api/health.php',{cache:'no-store'});const j=await r.json().catch(()=>null);aiState=j&&j.ok===true?'on':'off';provider=j&&typeof j.provider==='string'?j.provider:''}
   catch(e){aiState='down'}
-  renderStatus();
+  renderStatus();renderNote();
 })();
 
 function selLangs(){return LANGS.filter(l=>S.langs[l])}
@@ -271,7 +273,7 @@ function slot(signal){return new Promise((res,rej)=>{
 })}
 function release(){pool.n--;const next=pool.q.shift();if(next)next()}
 function settings(p){return {ui:S.lang,tone:S.tone,len:S.len,features:S.inc.features?'1':'0',seo:S.inc.seo?'1':'0',social:S.inc.social?'1':'0',quality:S.q,notes:p.notes.trim().slice(0,600)}}
-// One photo and one language per request. The server builds the prompt and calls the Claude API.
+// One photo and one language per request. The server builds the prompt and calls the AI API (Gemini or Claude).
 async function request(p,lang,o,signal){
   await slot(signal);
   try{
@@ -419,6 +421,8 @@ function renderBar(){
   const g=$('#genAll');g.disabled=!!batch||!products.some(p=>!p.example&&p.status!=='run'&&p.err!=='type'&&p.err!=='big');
   g.textContent=batch?t('genAllRun')(batch.i,batch.n):t('genAll');
 }
+// Privacy note under the upload area, shown when the server says it uses Gemini.
+function renderNote(){const n=$('#pnote');n.hidden=provider!=='gemini';n.textContent=provider==='gemini'?t('pnote'):''}
 function renderStatus(){
   const d=$('#dot');d.className='dot'+(aiState==='on'?' on':aiState==='wait'?'':' off');
   $('#aiTxt').textContent=aiState==='on'?t('aiOn'):aiState==='wait'?t('aiWait'):aiState==='down'?t('aiDown'):t('aiOff');
@@ -435,7 +439,7 @@ function applyLang(){
   $('#copyCsv').textContent=t('copyCsv');$('#dlCsv').textContent=t('dlCsv');$('#clearAll').textContent=t('clear');
   $('#langBtn').textContent=t('langBtn');$('#langBtn').setAttribute('aria-label',t('langAria'));
   document.title=S.lang==='ar'?'كاتب أوصاف المنتجات':'Product listing writer';
-  renderStatus();renderOpts();renderPlates();renderBar();
+  renderStatus();renderNote();renderOpts();renderPlates();renderBar();
 }
 let flashT=null;
 function flash(s,warn){const m=$('#msg');m.textContent=s;m.style.color=warn?'var(--oink)':'var(--gink)';clearTimeout(flashT);flashT=setTimeout(()=>{m.textContent=''},4000)}
