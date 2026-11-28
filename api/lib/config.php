@@ -18,6 +18,9 @@ if (!defined('LISTING_APP')) {
 function config_defaults(): array
 {
     return [
+        'provider' => 'gemini',
+        'gemini_api_key' => '',
+        'gemini_models' => ['best' => 'gemini-3.8-flash', 'fast' => 'gemini-3.1-flash-lite'],
         'anthropic_api_key' => '',
         'workspace_id' => '',
         'models' => ['best' => 'claude-sonnet-5-5', 'fast' => 'claude-haiku-5-5'],
@@ -27,8 +30,12 @@ function config_defaults(): array
         'ip_salt' => '',
         'storage_dir' => '',
         'anthropic_base_url' => 'https://api.anthropic.com',
+        'gemini_base_url' => 'https://generativelanguage.googleapis.com',
     ];
 }
+
+/** The AI providers the app can use. */
+const PROVIDERS = ['gemini', 'claude'];
 
 /**
  * Loads the config once per request.
@@ -144,15 +151,32 @@ function normalize_config(array $raw): array
 {
     $d = config_defaults();
     $str = static fn($v, string $def = ''): string => is_string($v) ? trim($v) : $def;
-
-    $models = $d['models'];
-    if (is_array($raw['models'] ?? null)) {
-        foreach (['best', 'fast'] as $q) {
-            $m = $str($raw['models'][$q] ?? '');
-            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._:@-]{0,99}$/', $m)) {
-                $models[$q] = $m;
+    $pickModels = static function ($given, array $defaults) use ($str): array {
+        if (is_array($given)) {
+            foreach (['best', 'fast'] as $q) {
+                $m = $str($given[$q] ?? '');
+                if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._:@-]{0,99}$/', $m)) {
+                    $defaults[$q] = $m;
+                }
             }
         }
+        return $defaults;
+    };
+    $apiKey = static function ($v) use ($str): string {
+        $key = $str($v);
+        return preg_match('/[\s\x00-\x1f]/', $key) ? '' : $key;
+    };
+    $baseUrl = static function ($v, string $def) use ($str): string {
+        $base = rtrim($str($v, $def), '/');
+        return preg_match('#^https?://[^\s/?\#]+(/[^\s?\#]*)?$#i', $base) ? $base : $def;
+    };
+
+    $provider = strtolower($str($raw['provider'] ?? ''));
+    if (!in_array($provider, PROVIDERS, true)) {
+        if ($provider !== '') {
+            error_log('listing-writer: unknown provider in the config, using ' . $d['provider'] . ' (expected "gemini" or "claude")');
+        }
+        $provider = $d['provider'];
     }
 
     $limits = $d['limits'];
@@ -164,43 +188,51 @@ function normalize_config(array $raw): array
         }
     }
 
-    $key = $str($raw['anthropic_api_key'] ?? '');
-    if (preg_match('/[\s\x00-\x1f]/', $key)) {
-        $key = '';
-    }
     $workspace = $str($raw['workspace_id'] ?? '');
     if (!preg_match('/^[A-Za-z0-9_-]{1,100}$/', $workspace)) {
         $workspace = '';
     }
-    $base = rtrim($str($raw['anthropic_base_url'] ?? '', $d['anthropic_base_url']), '/');
-    if (!preg_match('#^https?://[^\s/?\#]+(/[^\s?\#]*)?$#i', $base)) {
-        $base = $d['anthropic_base_url'];
-    }
     $maxTokens = is_numeric($raw['max_tokens'] ?? null) ? (int)$raw['max_tokens'] : $d['max_tokens'];
 
     return [
-        'anthropic_api_key' => $key,
+        'provider' => $provider,
+        'gemini_api_key' => $apiKey($raw['gemini_api_key'] ?? ''),
+        'gemini_models' => $pickModels($raw['gemini_models'] ?? null, $d['gemini_models']),
+        'anthropic_api_key' => $apiKey($raw['anthropic_api_key'] ?? ''),
         'workspace_id' => $workspace,
-        'models' => $models,
+        'models' => $pickModels($raw['models'] ?? null, $d['models']),
         'max_tokens' => min(16000, max(256, $maxTokens)),
         'enabled' => array_key_exists('enabled', $raw) ? filter_var($raw['enabled'], FILTER_VALIDATE_BOOLEAN) : true,
         'limits' => $limits,
         'ip_salt' => $str($raw['ip_salt'] ?? ''),
         'storage_dir' => rtrim($str($raw['storage_dir'] ?? ''), '/\\'),
-        'anthropic_base_url' => $base,
+        'anthropic_base_url' => $baseUrl($raw['anthropic_base_url'] ?? '', $d['anthropic_base_url']),
+        'gemini_base_url' => $baseUrl($raw['gemini_base_url'] ?? '', $d['gemini_base_url']),
     ];
 }
 
-/** True when the demo can take requests. */
-function app_ready(?array $app): bool
+/** The API key of the selected provider. */
+function provider_key(array $cfg): string
 {
-    return $app !== null && $app['cfg']['enabled'] && $app['cfg']['anthropic_api_key'] !== '' && function_exists('curl_init');
+    return $cfg['provider'] === 'gemini' ? $cfg['gemini_api_key'] : $cfg['anthropic_api_key'];
 }
 
-/** Secret for hashing visitor IPs: ip_salt, or one derived from the API key. */
+/** The best/fast model map of the selected provider. */
+function provider_models(array $cfg): array
+{
+    return $cfg['provider'] === 'gemini' ? $cfg['gemini_models'] : $cfg['models'];
+}
+
+/** True when the demo can take requests: enabled, and the selected provider has a key. */
+function app_ready(?array $app): bool
+{
+    return $app !== null && $app['cfg']['enabled'] && provider_key($app['cfg']) !== '' && function_exists('curl_init');
+}
+
+/** Secret for hashing visitor IPs: ip_salt, or one derived from the selected provider's API key. */
 function ip_salt(array $cfg): string
 {
-    return $cfg['ip_salt'] !== '' ? $cfg['ip_salt'] : hash_hmac('sha256', 'listing-writer visitor salt', $cfg['anthropic_api_key']);
+    return $cfg['ip_salt'] !== '' ? $cfg['ip_salt'] : hash_hmac('sha256', 'listing-writer visitor salt', provider_key($cfg));
 }
 
 /**

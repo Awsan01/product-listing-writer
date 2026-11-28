@@ -10,6 +10,24 @@
  * Never commit the real file.
  */
 return [
+    // Which AI writes the listings: "gemini" (Google Gemini API, the default) or "claude" (Claude API).
+    // Only the selected provider needs a key; keep the other one's settings to switch back later.
+    'provider' => 'gemini',
+
+    // --- Google Gemini (used when provider is "gemini") ---
+
+    // Your Gemini API key, from Google AI Studio: https://aistudio.google.com/apikey
+    // On the free tier Google may use what is sent to improve its products (photos included).
+    'gemini_api_key' => '',
+
+    // The browser asks for "best" or "fast"; it can't pick any other model.
+    'gemini_models' => [
+        'best' => 'gemini-3.8-flash',
+        'fast' => 'gemini-3.1-flash-lite',
+    ],
+
+    // --- Claude (used when provider is "claude") ---
+
     // Your Claude API key, from https://platform.claude.com/settings/keys
     'anthropic_api_key' => '',
 
@@ -21,6 +39,11 @@ return [
         'best' => 'claude-sonnet-5-5',
         'fast' => 'claude-haiku-5-5',
     ],
+
+    // --- Shared settings ---
+
+    // Output limit for each request, for both providers (Gemini: maxOutputTokens).
+    // Thinking tokens count toward it.
     'max_tokens' => 4096,
 
     // false = every API call returns 503 "demo paused" and the page shows a friendly message.
@@ -33,13 +56,15 @@ return [
         'site_per_day' => 600,  // whole site, resets at midnight UTC
     ],
 
-    // Optional. Secret used to hash visitor IPs. Empty = derived from the API key.
+    // Optional. Secret used to hash visitor IPs. Empty = derived from the selected provider's API key
+    // (so switching providers starts the per-visitor counters afresh).
     'ip_salt' => '',
 
     // Optional. Folder for rate-limit counters and usage logs.
     // Empty = a listing-storage folder next to this config file (created with 0700).
     'storage_dir' => '',
 
-    // Optional. Only change this for tests (tests/mock-anthropic.php).
+    // Optional. Only change these for tests (tests/mock-anthropic.php and tests/mock-gemini.php).
     'anthropic_base_url' => 'https://api.anthropic.com',
+    'gemini_base_url' => 'https://generativelanguage.googleapis.com',
 ];
