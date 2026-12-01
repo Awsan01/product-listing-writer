@@ -103,7 +103,7 @@ if (is_array($thinking)) {
 }
 
 $lang = preg_match('/Write the listing in: (Arabic|English|Turkish)\./', $prompt, $m) ? ['Arabic' => 'ar', 'English' => 'en', 'Turkish' => 'tr'][$m[1]] : 'en';
-$ui = preg_match('/seen\.product: what the product is, in (Arabic|English)\./', $prompt, $m) && $m[1] === 'Arabic' ? 'ar' : 'en';
+$ui = preg_match('/seen\.product: what the product is, in (Arabic|English|Turkish)\./', $prompt, $m) ? ['Arabic' => 'ar', 'English' => 'en', 'Turkish' => 'tr'][$m[1]] : 'en';
 $fields = $schema['properties']['listing']['required'] ?? [];
 
 $state = getenv('MOCK_STATE_DIR') ?: '';

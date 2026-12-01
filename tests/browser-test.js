@@ -190,13 +190,19 @@ async function screenshots(browser, photo) {
     await page.click('#copyCsv');
     check((await page.evaluate(() => navigator.clipboard.readText())).includes('Edited perfume title'), 'Copy CSV still works');
 
-    await page.click('#langBtn');
+    await page.click('#uiLang [data-ui="en"]');
     check((await page.getAttribute('html', 'lang')) === 'en' && (await page.getAttribute('html', 'dir')) === 'ltr', 'interface switches to English, left to right');
     check((await page.textContent('h1')) === 'Product listing writer' && (await page.textContent('#aiTxt')) === 'Assistant ready', 'English texts are shown');
     check((await page.textContent('#dlCsv')) === 'Download CSV', 'buttons are translated');
     if (PROVIDER === 'gemini') {
       check(await freeNotice(page.locator('#fnote'), 'en'), 'free-plan notice switches to English');
     }
+    await page.click('#uiLang [data-ui="tr"]');
+    check((await page.getAttribute('html', 'lang')) === 'tr' && (await page.getAttribute('html', 'dir')) === 'ltr', 'interface switches to Turkish, left to right');
+    check((await page.textContent('h1')) === 'Ürün açıklaması yazarı' && (await page.textContent('#aiTxt')) === 'Asistan hazır' && (await page.title()) === 'Ürün açıklaması yazarı', 'Turkish texts are shown');
+    check((await page.textContent('#dlCsv')) === 'CSV indir' && (await page.locator('#opts').textContent()).includes('Açıklama dilleri'), 'buttons and settings are translated to Turkish');
+    check((await page.getAttribute('#uiLang [data-ui="tr"]', 'aria-pressed')) === 'true' && (await page.getAttribute('#uiLang [data-ui="en"]', 'aria-pressed')) === 'false', 'the switch marks Turkish as the current interface language');
+    await page.click('#uiLang [data-ui="en"]');
     check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 
     console.log('Errors and recovery');
@@ -259,8 +265,8 @@ async function screenshots(browser, photo) {
     await waitIdle(page2, r5.id);
     const firstMsg = await r5.plate.locator('.out > .err').textContent();
     await page2.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 20 * 60 * 1000; });
-    await page2.click('#langBtn');
-    await page2.click('#langBtn');
+    await page2.click('#uiLang [data-ui="tr"]');
+    await page2.click('#uiLang [data-ui="en"]');
     const laterMsg = await r5.plate.locator('.out > .err').textContent();
     check(firstMsg === laterMsg, `"try again after" time doesn't move on re-render: ${laterMsg}`);
     await page2.unroute('**/api/generate.php');

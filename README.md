@@ -5,8 +5,8 @@
 Upload up to 10 product photos and get ready-to-paste store listings in Arabic, English and Turkish:
 a title, a short and a full description, feature points, SEO keywords, a meta description, an Instagram
 caption and hashtags. Pick the tone, length and sections, edit any field in place, copy it with one click,
-or export everything as CSV for Excel or Google Sheets. The interface works in Arabic (right to left)
-and English, on desktop and on phones.
+or export everything as CSV for Excel or Google Sheets. The interface works in Arabic (right to left),
+English and Turkish, on desktop and on phones.
 
 ![Desktop: upload area and settings](docs/screenshots/desktop.png)
 
@@ -29,7 +29,7 @@ and English, on desktop and on phones.
    the prompt and a JSON schema (structured output), so the reply is always valid JSON: `{seen: {product, items[]}, listing: {title, short, description, ...}}`.
    Only the sections you picked are in the schema.
 5. The reply is trimmed, capped and cleaned (hashtags always start with `#`), then sent to the browser as
-   `{seen, listing}`, or as `{error: code}` with a friendly Arabic or English message on the page.
+   `{seen, listing}`, or as `{error: code}` with a friendly Arabic, English or Turkish message on the page.
 
 `api/health.php` tells the page whether the demo is ready (the status dot in the header) and which provider it uses,
 without calling the AI. When the provider is Gemini, the page shows a free-plan notice with a contact link under the
@@ -38,7 +38,7 @@ upload area and under the "busy" and "limit reached" errors.
 ## Project structure
 
 ```
-index.html              The whole front end: inline CSS and JS, Arabic/English interface
+index.html              The whole front end: inline CSS and JS, Arabic/English/Turkish interface
 favicon.svg, apple-touch-icon.png, og-image.png
 api/
   generate.php          POST multipart/form-data -> {seen, listing} or {error}
@@ -195,14 +195,15 @@ The server whitelists and the prompt are in [`api/lib/listing.php`](api/lib/list
 the `T` object in [`index.html`](index.html). Change both sides together.
 
 - **Tones and lengths:** add an entry to `TONES` or `LENGTHS` in `listing.php` (key and the words the prompt uses),
-  and the same key with its label to `tones` or `lengths` in both `T.ar` and `T.en`.
+  and the same key with its label to `tones` or `lengths` in `T.ar`, `T.en` and `T.tr`.
 - **Fields:** add a rule line in `build_prompt()`, the field to `listing_fields()` and a cap to `FIELD_CAPS`.
-  In `index.html`, add it to `KEYS`, give it a label in `fields` (Arabic and English), and add it to `LIMIT` if it
+  In `index.html`, add it to `KEYS`, give it a label in `fields` (Arabic, English and Turkish), and add it to `LIMIT` if it
   should show a character counter.
 - **Listing languages:** add the language to `LANG_NAMES` in `listing.php` and, if it needs a style note, to the
   "Write each language natively" rule. In `index.html`, add its code to `LANGS` and its name to `lname`
-  (Arabic and English); right-to-left languages also need the `dir` check in `fieldsHTML()`.
-- **Interface languages:** add a block to `T` and the code to `UI_LANGS` in `listing.php`.
+  (in every `T` block); right-to-left languages also need the `dir` check in `fieldsHTML()`.
+- **Interface languages:** add a block to `T` (with its `locale` for times), a button to the `#uiLang` switch in the
+  header, and the code to `UI_LANGS` in `listing.php` (the language must also be in `LANG_NAMES`).
 
 ## Choosing the AI provider
 

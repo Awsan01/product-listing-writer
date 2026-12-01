@@ -15,7 +15,7 @@ const MAX_IMAGE_SIDE = 4000;
 const MAX_NOTES = 600;
 
 const LANG_NAMES = ['ar' => 'Arabic', 'en' => 'English', 'tr' => 'Turkish'];
-const UI_LANGS = ['ar', 'en'];
+const UI_LANGS = ['ar', 'en', 'tr'];
 const TONES = [
     'lux' => 'elegant and premium',
     'friendly' => 'warm and friendly',
@@ -115,7 +115,7 @@ function read_image($file): array
 function build_prompt(array $o): string
 {
     $lang = LANG_NAMES[$o['lang']];
-    $ui = $o['ui'] === 'ar' ? 'Arabic' : 'English';
+    $ui = LANG_NAMES[$o['ui']];
     $notes = $o['notes'] !== '' ? '«' . $o['notes'] . '»' : 'none';
 
     $p = "You write e-commerce product listings from a product photo.\n"
