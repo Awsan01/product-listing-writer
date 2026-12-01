@@ -2,7 +2,7 @@
 /**
  * POST multipart/form-data: one photo and one language -> {seen, listing} or {error: code}.
  *
- * Fields: image (JPEG/PNG/WebP, max 5 MB, max 4000 px per side), lang (ar|en|tr), ui (ar|en),
+ * Fields: image (JPEG/PNG/WebP, max 5 MB, max 4000 px per side), lang (ar|en|tr), ui (ar|en|tr),
  * tone (lux|friendly|pro|bold), len (short|medium|long), features|seo|social (0|1),
  * quality (best|fast), notes (max 600 characters).
  * The prompt is built here; the browser never sends prompt text or a model name.

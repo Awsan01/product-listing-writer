@@ -11,6 +11,7 @@ declare(strict_types=1);
 $seen = [
     'ar' => ['product' => 'عطر رجالي Blue Spirit من House of Morais', 'items' => ['زجاجة زرقاء بنقوش بيضاء', 'غطاء شفاف مربع', 'علبة سوداء', 'أو دو بارفان 100 مل', 'بخاخ']],
     'en' => ['product' => 'House of Morais Blue Spirit men’s perfume', 'items' => ['Blue bottle with a white pattern', 'Clear square cap', 'Black box', '100 ml eau de parfum', 'Spray']],
+    'tr' => ['product' => 'House of Morais Blue Spirit erkek parfümü', 'items' => ['Beyaz desenli mavi şişe', 'Şeffaf kare kapak', 'Siyah kutu', '100 ml eau de parfum', 'Sprey']],
 ];
 $listings = [
     'ar' => [
